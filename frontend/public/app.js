@@ -25,6 +25,8 @@ const STATUS_BADGE = {
 
 let currentState = null;
 let dropFloodMode = false;
+let authToken = localStorage.getItem("aegis_token") || "";
+let currentUser = JSON.parse(localStorage.getItem("aegis_user") || "null");
 
 const svgEl = document.getElementById("tactical-svg");
 const connPill = document.getElementById("conn-pill");
@@ -40,6 +42,18 @@ const autonomyLabel = document.getElementById("autonomy-label");
 const dropFloodBtn = document.getElementById("btn-drop-flood");
 const hubDialog = document.getElementById("hub-dialog");
 const hubDialogBody = document.getElementById("hub-dialog-body");
+const authBtn = document.getElementById("btn-auth");
+const authDialog = document.getElementById("auth-dialog");
+const authMsg = document.getElementById("auth-msg");
+
+function updateAuthUi() {
+  if (currentUser) {
+    authBtn.textContent = `🔐 ${currentUser.label} (Sign Out)`;
+  } else {
+    authBtn.textContent = "🔓 Sign In (Read-Only)";
+  }
+}
+updateAuthUi();
 
 function escapeHtml(str) {
   return String(str)
@@ -440,13 +454,73 @@ function render(state) {
 }
 
 async function postJson(url, body = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(body),
   });
-  return res.json().catch(() => ({}));
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403 || res.status === 401) {
+    authMsg.textContent = data.error || "Please sign in with the required role.";
+    if (!authDialog.open) authDialog.showModal();
+  }
+  return data;
 }
+
+// Auth bindings
+authBtn.addEventListener("click", async () => {
+  if (currentUser) {
+    await postJson("/api/auth/logout");
+    authToken = "";
+    currentUser = null;
+    localStorage.removeItem("aegis_token");
+    localStorage.removeItem("aegis_user");
+    updateAuthUi();
+    return;
+  }
+  authMsg.textContent = "Sign in as Commander, Shop Manager, or Driver.";
+  if (!authDialog.open) authDialog.showModal();
+});
+
+async function performLogin(username, password) {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    authMsg.textContent = data.error || "Login failed";
+    return;
+  }
+  authToken = data.token;
+  currentUser = data.user;
+  localStorage.setItem("aegis_token", authToken);
+  localStorage.setItem("aegis_user", JSON.stringify(currentUser));
+  updateAuthUi();
+  if (authDialog.open) authDialog.close();
+}
+
+document.getElementById("auth-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  performLogin(
+    document.getElementById("auth-user").value.trim(),
+    document.getElementById("auth-pass").value
+  );
+});
+
+authDialog.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-demo-role]");
+  if (!btn) return;
+  const creds = {
+    commander: ["commander", "aegis-cmd-2026"],
+    manager: ["manager", "aegis-mgr-2026"],
+    driver: ["driver", "aegis-drv-2026"],
+  }[btn.dataset.demoRole];
+  if (creds) performLogin(creds[0], creds[1]);
+});
 
 // Event bindings
 document.getElementById("region-form").addEventListener("submit", async (e) => {

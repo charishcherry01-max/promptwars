@@ -14,6 +14,7 @@
           <span>🛡️ AEGIS Swarm</span>
           <span id="conn-pill" class="status-pill">🟡 Connecting...</span>
           <span class="status-pill">✨ Multi-Agent + Gemini Ready</span>
+          <button id="btn-auth" type="button" class="status-pill">🔓 Sign In (Read-Only)</button>
         </div>
         <div id="kpi-strip" class="kpi-strip"></div>
       </header>
@@ -111,6 +112,31 @@
       <div id="hub-dialog-body"></div>
       <form method="dialog" style="margin-top: 1rem; text-align: right">
         <button type="submit" autofocus>Close</button>
+      </form>
+    </dialog>
+
+    <dialog id="auth-dialog" aria-labelledby="auth-dialog-title">
+      <h1 id="auth-dialog-title" style="margin-top: 0; font-size: 1.1rem">🔐 AEGIS Role-Based Sign In</h1>
+      <p id="auth-msg" style="color: var(--text-muted); font-size: 0.82rem">
+        Sign in as Commander, Shop Manager, or Driver.
+      </p>
+      <form id="auth-form" style="display: grid; gap: 0.55rem">
+        <input id="auth-user" class="sos-input" type="text" placeholder="Username (commander / manager / driver)" required />
+        <input id="auth-pass" class="sos-input" type="password" placeholder="Password" required />
+        <button type="submit" class="btn-primary">Sign In</button>
+      </form>
+      <div style="margin-top: 0.85rem; padding-top: 0.65rem; border-top: 1px solid var(--border)">
+        <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.4rem">
+          Quick Demo Sign-In (for Hackathon Judges):
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem">
+          <button type="button" data-demo-role="commander">🎖️ Commander</button>
+          <button type="button" data-demo-role="manager">🏪 Shop Manager</button>
+          <button type="button" data-demo-role="driver">🚚 Driver</button>
+        </div>
+      </div>
+      <form method="dialog" style="margin-top: 0.85rem; text-align: right">
+        <button type="submit">Cancel</button>
       </form>
     </dialog>
 

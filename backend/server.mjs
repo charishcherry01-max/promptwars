@@ -13,6 +13,19 @@ const PORT = Number(process.env.PORT || 8787);
 
 const runtime = createSwarmRuntime();
 const wsClients = new Set();
+const sessions = new Map();
+
+const USERS = [
+  { username: "commander", password: process.env.CMD_PASSWORD || "aegis-cmd-2026", role: "commander", label: "Incident Commander" },
+  { username: "manager", password: process.env.MGR_PASSWORD || "aegis-mgr-2026", role: "manager", label: "Shop / Hub Manager" },
+  { username: "driver", password: process.env.DRV_PASSWORD || "aegis-drv-2026", role: "driver", label: "Field Fleet Driver" },
+];
+
+function getAuthUser(req) {
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  return token ? sessions.get(token) || null : null;
+}
 
 function encodeWsFrame(payloadText) {
   const payload = Buffer.from(payloadText, "utf8");
@@ -160,11 +173,41 @@ const server = http.createServer(async (req, res) => {
   const pathname = url.pathname;
 
   try {
+    if (req.method === "POST" && pathname === "/api/auth/login") {
+      const body = await readJsonBody(req);
+      const found = USERS.find(
+        (u) => u.username === body.username && u.password === body.password
+      );
+      if (!found) {
+        return sendJson(res, 401, { error: "Invalid username or password" });
+      }
+      const token = crypto.randomBytes(24).toString("hex");
+      const user = { username: found.username, role: found.role, label: found.label };
+      sessions.set(token, user);
+      return sendJson(res, 200, { token, user });
+    }
+
+    if (req.method === "POST" && pathname === "/api/auth/logout") {
+      const auth = req.headers.authorization || "";
+      const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      if (token) sessions.delete(token);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (req.method === "GET" && pathname === "/api/auth/me") {
+      const user = getAuthUser(req);
+      return sendJson(res, 200, { user });
+    }
+
     if (req.method === "GET" && pathname === "/api/state") {
       return sendJson(res, 200, runtime.getSnapshot());
     }
 
     if (req.method === "POST" && pathname === "/api/sos") {
+      const user = getAuthUser(req);
+      if (!user || !["commander", "manager"].includes(user.role)) {
+        return sendJson(res, 403, { error: "Sign in as Commander or Manager to dispatch SOS" });
+      }
       const body = await readJsonBody(req);
       if (!body.rawText) return sendJson(res, 400, { error: "rawText is required" });
       runtime.bus.publish("RAW_SOS_RECEIVED", {
@@ -175,6 +218,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && pathname === "/api/hazards") {
+      const user = getAuthUser(req);
+      if (!user || user.role !== "commander") {
+        return sendJson(res, 403, { error: "Sign in as Incident Commander to report/verify hazards" });
+      }
       const body = await readJsonBody(req);
       runtime.bus.publish("HAZARD_REPORTED", body);
       broadcastSnapshot();
@@ -187,6 +234,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && /^\/api\/missions\/[^/]+\/approve$/.test(pathname)) {
+      const user = getAuthUser(req);
+      if (!user || user.role !== "commander") {
+        return sendJson(res, 403, { error: "Sign in as Incident Commander to approve high-risk dispatches" });
+      }
       const missionId = pathname.split("/")[3];
       runtime.bus.publish("APPROVE_MISSION", { missionId });
       broadcastSnapshot();
@@ -194,6 +245,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && /^\/api\/manager-requests\/[^/]+\/respond$/.test(pathname)) {
+      const user = getAuthUser(req);
+      if (!user || !["commander", "manager"].includes(user.role)) {
+        return sendJson(res, 403, { error: "Sign in as Shop/Hub Manager or Commander to reply YES/NO" });
+      }
       const requestId = pathname.split("/")[3];
       const body = await readJsonBody(req);
       const decision = body.decision === "yes" ? "yes" : "no";
@@ -203,6 +258,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && pathname === "/api/settings") {
+      const user = getAuthUser(req);
+      if (!user || user.role !== "commander") {
+        return sendJson(res, 403, { error: "Sign in as Incident Commander to change autonomy settings" });
+      }
       const body = await readJsonBody(req);
       if (typeof body.autonomyThreshold === "number") {
         runtime.state.autonomyThreshold = Math.min(1, Math.max(0, body.autonomyThreshold));
@@ -215,12 +274,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && pathname === "/api/reset") {
+      const user = getAuthUser(req);
+      if (!user || user.role !== "commander") {
+        return sendJson(res, 403, { error: "Sign in as Incident Commander to reset twin" });
+      }
       const snap = runtime.reset();
       broadcastSnapshot();
       return sendJson(res, 200, snap);
     }
 
     if (req.method === "POST" && pathname === "/api/region") {
+      const user = getAuthUser(req);
+      if (!user || user.role !== "commander") {
+        return sendJson(res, 403, { error: "Sign in as Incident Commander to switch region" });
+      }
       const body = await readJsonBody(req);
       let region = null;
       if (typeof body.lat === "number" && typeof body.lng === "number") {
