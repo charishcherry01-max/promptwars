@@ -245,13 +245,14 @@ button.btn-active {
 
 .map-wrapper {
   position: relative;
+  flex: 1;
+  display: flex;
   background: #070d19;
 }
 
 .map-svg {
   width: 100%;
-  height: auto;
-  aspect-ratio: 920 / 560;
+  height: 100%;
   display: block;
 }
 
