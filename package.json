@@ -1,0 +1,12 @@
+{
+  "name": "aegis-swarm-logistics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous Emergency Response & Supply Chain Logistics Swarm",
+  "scripts": {
+    "start": "node backend/server.mjs",
+    "server": "node backend/server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

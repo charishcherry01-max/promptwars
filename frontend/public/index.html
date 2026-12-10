@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>AEGIS Swarm — Autonomous Emergency Logistics Command</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-title">
+          <span>🛡️ AEGIS Swarm</span>
+          <span id="conn-pill" class="status-pill">🟡 Connecting...</span>
+          <span class="status-pill">✨ Multi-Agent + Gemini Ready</span>
+        </div>
+        <div id="kpi-strip" class="kpi-strip"></div>
+      </header>
+
+      <section class="control-bar" aria-label="Disaster simulation controls">
+        <form id="region-form" class="sos-form" style="flex: 0 1 280px">
+          <input
+            id="region-input"
+            class="sos-input"
+            type="text"
+            aria-label="Any place in India"
+            value="Bharath Nagar, Hyderabad"
+            placeholder="Any place in India (e.g. Kochi, Guwahati)"
+          />
+          <button type="submit">📍 Set Region</button>
+        </form>
+
+        <form id="sos-form" class="sos-form">
+          <input
+            id="sos-input"
+            class="sos-input"
+            type="text"
+            aria-label="SOS Emergency Message or Coded SMS"
+            value="St. Mary Clinic flooded! Need 25 insulin vials and 150L water ASAP!"
+            placeholder='e.g. "Clinic needs 20 insulin" or "SOS#SHELTER:shelter-delta#WATER:200"'
+          />
+          <button type="submit" class="btn-primary">📡 Dispatch SOS</button>
+        </form>
+
+        <button id="btn-sms" type="button">📟 Test Offline SMS</button>
+        <button id="btn-bridge" type="button" class="btn-warn">🌉 Collapse Central Bridge</button>
+        <button id="btn-sever-all" type="button" class="btn-danger">🚨 Sever All Bridges (Multimodal)</button>
+        <button id="btn-drop-flood" type="button">🌊 Drop Flood on Map</button>
+
+        <label class="slider-label">
+          <span id="autonomy-label">Autonomy Max Risk: 55%</span>
+          <input id="autonomy-slider" type="range" min="0.1" max="1.0" step="0.05" value="0.55" />
+        </label>
+
+        <button id="btn-auto-demo" type="button" class="btn-primary">▶ Run Auto-Demo</button>
+        <button id="btn-reset" type="button">↺ Reset Twin</button>
+      </section>
+
+      <main class="main-grid">
+        <section class="panel" aria-label="Live geospatial digital twin">
+          <div class="panel-header">
+            <span id="map-title">🗺️ Bharath Nagar, Hyderabad — Live Geospatial Digital Twin</span>
+            <span id="map-badge" class="badge">0 active units</span>
+          </div>
+          <div class="map-wrapper">
+            <svg
+              id="tactical-svg"
+              viewBox="0 0 920 560"
+              class="map-svg"
+              aria-label="Digital twin tactical map of disaster relief routes, hazards, hubs, and vehicles"
+            ></svg>
+          </div>
+          <div class="map-legend">
+            <span>🟩 Hub (click to inspect stock)</span>
+            <span>🟠 Shelter / Active SOS</span>
+            <span>━━ Cyan: Truck Route</span>
+            <span>┄┄ Purple: Boat / Drone Relay</span>
+            <span>🟥 Red Dashed: Blocked Road/Bridge</span>
+          </div>
+        </section>
+
+        <div class="side-column">
+          <section class="panel" style="min-height: 0" aria-label="Swarm agent communication log">
+            <div class="panel-header">
+              <span>🤖 Swarm Negotiation Feed</span>
+              <select id="agent-filter" aria-label="Filter swarm logs by agent">
+                <option value="ALL">All Agents</option>
+                <option value="TriageAgent">TriageAgent</option>
+                <option value="HazardAgent">HazardAgent</option>
+                <option value="InventoryAgent">InventoryAgent</option>
+                <option value="RoutingAgent">RoutingAgent</option>
+                <option value="CoordinatorAgent">CoordinatorAgent</option>
+              </select>
+            </div>
+            <div id="swarm-feed" class="scroll-area"></div>
+          </section>
+
+          <section class="panel" style="min-height: 0" aria-label="Active missions and fleet telemetry">
+            <div class="panel-header">
+              <span>📋 Active Missions &amp; Fleet</span>
+              <span id="approval-badge" class="badge">0 pending approval</span>
+            </div>
+            <div id="mission-panel" class="scroll-area"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="hub-dialog" aria-labelledby="hub-dialog-title">
+      <div id="hub-dialog-body"></div>
+      <form method="dialog" style="margin-top: 1rem; text-align: right">
+        <button type="submit" autofocus>Close</button>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
