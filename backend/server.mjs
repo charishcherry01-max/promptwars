@@ -423,8 +423,10 @@ server.on("upgrade", (req, socket) => {
   });
 });
 
-// 1-second simulation loop advancing active vehicles & broadcasting snapshots
+// 1-second simulation loop: only tick & broadcast when vehicles are actively moving
 setInterval(() => {
+  const hasActiveVehicles = runtime.state.vehicles.some((v) => v.status === "en_route");
+  if (!hasActiveVehicles) return;
   runtime.tick();
   broadcastSnapshot();
 }, 1000);
