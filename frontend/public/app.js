@@ -225,7 +225,9 @@ function renderMap(state) {
   const hubsMarkup = state.hubs
     .map((hub) => {
       const { x, y } = toSvg(hub.lat, hub.lng);
-      return `<g data-hub-id="${escapeHtml(hub.id)}" style="cursor:pointer">
+      return `<g data-hub-id="${escapeHtml(hub.id)}" tabindex="0" role="button" aria-label="Inspect ${escapeHtml(
+        hub.name
+      )} inventory" style="cursor:pointer">
         <rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="4" fill="#10b981" stroke="#ecfdf5" stroke-width="1.5" />
         <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#052e16">H</text>
         <text x="${x}" y="${y - 15}" text-anchor="middle" font-size="11" font-weight="700" fill="#a7f3d0">${escapeHtml(
@@ -511,15 +513,33 @@ document.getElementById("auth-form").addEventListener("submit", (e) => {
   );
 });
 
-authDialog.addEventListener("click", (e) => {
+authDialog.addEventListener("click", async (e) => {
   const btn = e.target.closest("[data-demo-role]");
   if (!btn) return;
-  const creds = {
-    commander: ["commander", "aegis-cmd-2026"],
-    manager: ["manager", "aegis-mgr-2026"],
-    driver: ["driver", "aegis-drv-2026"],
-  }[btn.dataset.demoRole];
-  if (creds) performLogin(creds[0], creds[1]);
+  const res = await fetch("/api/auth/demo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role: btn.dataset.demoRole }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.token) {
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem("aegis_token", authToken);
+    localStorage.setItem("aegis_user", JSON.stringify(currentUser));
+    updateAuthUi();
+    if (authDialog.open) authDialog.close();
+  }
+});
+
+svgEl.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const hubGroup = e.target.closest("[data-hub-id]");
+  if (hubGroup && currentState) {
+    e.preventDefault();
+    const hub = currentState.hubs.find((h) => h.id === hubGroup.dataset.hubId);
+    if (hub) openHubModal(hub);
+  }
 });
 
 // Event bindings

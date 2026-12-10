@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="app-shell">
       <header class="topbar">
         <div class="brand-title">
@@ -58,7 +59,7 @@
         <button id="btn-reset" type="button">↺ Reset Twin</button>
       </section>
 
-      <main class="main-grid">
+      <main id="main-content" class="main-grid">
         <section class="panel" aria-label="Live geospatial digital twin">
           <div class="panel-header">
             <span id="map-title">🗺️ Bharath Nagar, Hyderabad — Live Geospatial Digital Twin</span>
@@ -69,6 +70,7 @@
               id="tactical-svg"
               viewBox="0 0 920 560"
               class="map-svg"
+              role="img"
               aria-label="Digital twin tactical map of disaster relief routes, hazards, hubs, and vehicles"
             ></svg>
           </div>
@@ -94,7 +96,7 @@
                 <option value="CoordinatorAgent">CoordinatorAgent</option>
               </select>
             </div>
-            <div id="swarm-feed" class="scroll-area"></div>
+            <div id="swarm-feed" class="scroll-area" aria-live="polite"></div>
           </section>
 
           <section class="panel" style="min-height: 0" aria-label="Active missions and fleet telemetry">
@@ -102,7 +104,7 @@
               <span>📋 Active Missions &amp; Fleet</span>
               <span id="approval-badge" class="badge">0 pending approval</span>
             </div>
-            <div id="mission-panel" class="scroll-area"></div>
+            <div id="mission-panel" class="scroll-area" aria-live="polite"></div>
           </section>
         </div>
       </main>

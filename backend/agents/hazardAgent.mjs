@@ -15,7 +15,8 @@ export function registerHazardAgent(state, bus) {
     ) {
       prePositionTriggered = true;
       bus.logAgent({
-        agent: "HazardAgent",
+        https://promptwars-8ye1.onrender.com/
+          agent: "HazardAgent",
         level: "warn",
         eventType: "PREPOSITION_RECOMMENDED",
         message: `Heavy rainfall (${weather.rainfallMmHr} mm/h) detected via ${weather.source}. Recommending anticipatory pre-positioning from low-lying South Co-op before river swells.`,

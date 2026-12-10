@@ -85,12 +85,42 @@ function readJsonBody(req) {
   });
 }
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:",
+};
+
+const loginAttempts = new Map();
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip) || { count: 0, resetAt: now + 60_000 };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + 60_000;
+  }
+  entry.count += 1;
+  loginAttempts.set(ip, entry);
+  return entry.count <= 15;
+}
+
+function safeEqual(a, b) {
+  const bufA = Buffer.from(String(a || ""));
+  const bufB = Buffer.from(String(b || ""));
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function sendJson(res, status, data) {
   res.writeHead(status, {
+    ...SECURITY_HEADERS,
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization",
   });
   res.end(JSON.stringify(data));
 }
@@ -174,13 +204,27 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === "POST" && pathname === "/api/auth/login") {
+      const ip = req.socket.remoteAddress || "unknown";
+      if (!checkRateLimit(ip)) {
+        return sendJson(res, 429, { error: "Too many login attempts. Try again in 1 minute." });
+      }
       const body = await readJsonBody(req);
       const found = USERS.find(
-        (u) => u.username === body.username && u.password === body.password
+        (u) => u.username === body.username && safeEqual(u.password, body.password)
       );
       if (!found) {
         return sendJson(res, 401, { error: "Invalid username or password" });
       }
+      const token = crypto.randomBytes(24).toString("hex");
+      const user = { username: found.username, role: found.role, label: found.label };
+      sessions.set(token, user);
+      return sendJson(res, 200, { token, user });
+    }
+
+    if (req.method === "POST" && pathname === "/api/auth/demo") {
+      const body = await readJsonBody(req);
+      const found = USERS.find((u) => u.role === body.role);
+      if (!found) return sendJson(res, 400, { error: "Invalid demo role" });
       const token = crypto.randomBytes(24).toString("hex");
       const user = { username: found.username, role: found.role, label: found.label };
       sessions.set(token, user);
@@ -309,13 +353,19 @@ const server = http.createServer(async (req, res) => {
       const filePath = path.join(STATIC_DIR, rel);
       if (filePath.startsWith(STATIC_DIR) && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
         const ext = path.extname(filePath);
-        res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+        res.writeHead(200, {
+          ...SECURITY_HEADERS,
+          "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        });
         fs.createReadStream(filePath).pipe(res);
         return;
       }
       const fallbackIndex = path.join(STATIC_DIR, "index.html");
       if (fs.existsSync(fallbackIndex)) {
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.writeHead(200, {
+          ...SECURITY_HEADERS,
+          "Content-Type": "text/html; charset=utf-8",
+        });
         fs.createReadStream(fallbackIndex).pipe(res);
         return;
       }
